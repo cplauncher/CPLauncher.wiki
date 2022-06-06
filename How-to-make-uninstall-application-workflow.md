@@ -5,11 +5,11 @@ At first create the empty workflow and add the following blocks
 
 ![image](https://user-images.githubusercontent.com/105439874/172256854-e4abf432-9e36-438e-8126-4462d68796b7.png)
 
-In **Keyword **block I set "keyword" setting to "Uninstall"
+In **Keyword** block I set **"keyword"** setting to **"Uninstall"**
 
 The **External Script** block is pretty complex and have the following data:
 
-**Application Path**: python ${scriptFilePath}
+**Application Path**: **python ${scriptFilePath}**
 
 Set "**Capture Output**"
 
@@ -63,8 +63,8 @@ Script:
 			print("`~`%s`~`|`~`%s`~`|`~`App to remove`~`|`~`%s`~`" % (uninstall_string, title, icon))
 		visitedApp.add(uninstall_string)
 
-**Selector** block should have _${input}_
-And the latest block should have _${input}_ in **Application Path**
+**Selector** block should have **${input}**
+And the latest block should have **${input}** in **Application Path**
 
 After saving the workflow you can toggle the launcher and type "Uninstall" and press <Enter>
 
