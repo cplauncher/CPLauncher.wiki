@@ -14,9 +14,10 @@ The **External Script** block is pretty complex and have the following data:
 Set "**Capture Output**"
 
 Script:
-
 	from winreg import *
 	import errno
+
+
 	def strip_quotes(string):
 		if string.startswith('"') and string.endswith('"'):
 			string = string[1:-1]
@@ -31,8 +32,8 @@ Script:
 			return "icon://help"
 
 
-	def readPrograms(keyPath, flag):
-		key = OpenKey(HKEY_LOCAL_MACHINE, keyPath, 0, KEY_READ | flag)
+	def readPrograms(hive,keyPath, flag):
+		key = OpenKey(hive, keyPath, 0, KEY_READ | flag)
 		childrenCount = QueryInfoKey(key)[0]
 		result = []
 
@@ -51,17 +52,21 @@ Script:
 		return result
 
 
-	result1 = readPrograms("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall", 0)
-	result2 = readPrograms("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall", KEY_WOW64_64KEY)
+	result1 = readPrograms(HKEY_LOCAL_MACHINE, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall", 0)
+	result2 = readPrograms(HKEY_LOCAL_MACHINE, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall", KEY_WOW64_64KEY)
+	result3 = readPrograms(HKEY_CURRENT_USER, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall", 0)
+	result4 = readPrograms(HKEY_CURRENT_USER, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall", KEY_WOW64_64KEY)
 	visitedApp = set()
 	print("`~`id`~`|`~`text`~`|`~`description`~`|`~`icon`~`")
-	for app_data in result1+result2:
+	for app_data in result1+result2+result3+result4:
 		uninstall_string = app_data["uninstall"]
 		title = app_data["title"]
 		icon = app_data["icon"]
 		if not (uninstall_string in visitedApp):
 			print("`~`%s`~`|`~`%s`~`|`~`App to remove`~`|`~`%s`~`" % (uninstall_string, title, icon))
 		visitedApp.add(uninstall_string)
+
+
 
 **Selector** block should have **${input}**
 And the latest block should have **${input}** in **Application Path**
