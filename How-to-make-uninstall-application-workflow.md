@@ -5,7 +5,7 @@ At first create the empty workflow and add the following blocks
 
 ![image](https://user-images.githubusercontent.com/105439874/172256854-e4abf432-9e36-438e-8126-4462d68796b7.png)
 
-In **Keyword** block I set **"keyword"** setting to **"Uninstall"**
+In **Keyword** block I set **"keyword"** field to **"Uninstall"**
 
 The **External Script** block is pretty complex and have the following data:
 
@@ -14,6 +14,7 @@ The **External Script** block is pretty complex and have the following data:
 Set "**Capture Output**"
 
 Script:
+
 	from winreg import *
 	import errno
 
