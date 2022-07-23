@@ -15,57 +15,76 @@ Set "**Capture Output**"
 
 Script:
 
-	from winreg import *
-	import errno
+    from winreg import *
+    import errno
+    import shutil
+
+    isAppCache = {}
 
 
-	def strip_quotes(string):
-		if string.startswith('"') and string.endswith('"'):
-			string = string[1:-1]
-		return string
+    def get_icon(regexKey):
+        try:
+            displayIcon = QueryValueEx(regexKey, "DisplayIcon")[0]
+            return "fileicon://" + displayIcon
+        except OSError:
+            return "icon://help"
 
 
-	def get_icon(regexKey):
-		try:
-			displayIcon = QueryValueEx(regexKey, "DisplayIcon")[0]
-			return "fileicon://" + displayIcon
-		except OSError:
-			return "icon://help"
+    def readPrograms(hive, keyPath, flag):
+        key = OpenKey(hive, keyPath, 0, KEY_READ | flag)
+        childrenCount = QueryInfoKey(key)[0]
+        result = []
+
+        for i in range(childrenCount):
+            try:
+                asubkey_name = EnumKey(key, i)
+                asubkey = OpenKey(key, asubkey_name)
+                display_name = QueryValueEx(asubkey, "DisplayName")[0]
+                uninstall_string = QueryValueEx(asubkey, "UninstallString")[0]
+                icon = get_icon(asubkey)
+                result.append({"uninstall": uninstall_string, "title": display_name, "icon": icon})
+            except OSError as e:
+                if e.errno == errno.ENOENT:
+                    # DisplayName or UninstallString doesn't exist in this skey
+                    pass
+        return result
 
 
-	def readPrograms(hive,keyPath, flag):
-		key = OpenKey(hive, keyPath, 0, KEY_READ | flag)
-		childrenCount = QueryInfoKey(key)[0]
-		result = []
-
-		for i in range(childrenCount):
-			try:
-				asubkey_name = EnumKey(key, i)
-				asubkey = OpenKey(key, asubkey_name)
-				display_name = QueryValueEx(asubkey, "DisplayName")[0]
-				uninstall_string = QueryValueEx(asubkey, "UninstallString")[0]
-				icon = get_icon(asubkey)
-				result.append({"uninstall": uninstall_string, "title": display_name, "icon": icon})
-			except OSError as e:
-				if e.errno == errno.ENOENT:
-					# DisplayName or UninstallString doesn't exist in this skey
-					pass
-		return result
+    def is_app(cmd):
+        global isAppCache
+        if cmd in isAppCache:
+            return isAppCache[cmd]
+        result = shutil.which(cmd)
+        result = False if result is None else True
+        isAppCache[cmd] = result
+        return result
 
 
-	result1 = readPrograms(HKEY_LOCAL_MACHINE, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall", 0)
-	result2 = readPrograms(HKEY_LOCAL_MACHINE, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall", KEY_WOW64_64KEY)
-	result3 = readPrograms(HKEY_CURRENT_USER, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall", 0)
-	result4 = readPrograms(HKEY_CURRENT_USER, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall", KEY_WOW64_64KEY)
-	visitedApp = set()
-	print("`~`id`~`|`~`text`~`|`~`description`~`|`~`icon`~`")
-	for app_data in result1+result2+result3+result4:
-		uninstall_string = app_data["uninstall"]
-		title = app_data["title"]
-		icon = app_data["icon"]
-		if not (uninstall_string in visitedApp):
-			print("`~`%s`~`|`~`%s`~`|`~`App to remove`~`|`~`%s`~`" % (uninstall_string, title, icon))
-		visitedApp.add(uninstall_string)
+    def prepare_cmd_string(cmd):
+        if (" " in cmd) and not (cmd.startswith('"')):
+            part = cmd.split(" ")[0]
+            if is_app(part):
+                return cmd
+            else:
+                return '"'+cmd+"'"
+        return cmd
+
+
+    result1 = readPrograms(HKEY_LOCAL_MACHINE, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall", 0)
+    result2 = readPrograms(HKEY_LOCAL_MACHINE, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall", KEY_WOW64_64KEY)
+    result3 = readPrograms(HKEY_CURRENT_USER, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall", 0)
+    result4 = readPrograms(HKEY_CURRENT_USER, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall", KEY_WOW64_64KEY)
+    visitedApp = set()
+
+    print("`~`id`~`|`~`text`~`|`~`description`~`|`~`icon`~`")
+    for app_data in result1 + result2 + result3 + result4:
+        uninstall_string = app_data["uninstall"]
+        uninstall_string = prepare_cmd_string(uninstall_string)
+        title = app_data["title"]
+        icon = app_data["icon"]
+        if not (uninstall_string in visitedApp):
+            print("`~`%s`~`|`~`%s`~`|`~`App to remove`~`|`~`%s`~`" % (uninstall_string, title, icon))
+        visitedApp.add(uninstall_string)
 
 
 
